@@ -46,12 +46,12 @@ export default function OrderDetailPage() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+              <thead className="bg-off-white/70 text-gray-500 border-b border-hairline">
                 <tr>
-                  <th className="text-left px-5 py-3 font-medium">Produk</th>
-                  <th className="text-right px-5 py-3 font-medium">Harga</th>
-                  <th className="text-right px-5 py-3 font-medium">Qty</th>
-                  <th className="text-right px-5 py-3 font-medium">Subtotal</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Produk</th>
+                  <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wide">Harga</th>
+                  <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wide">Qty</th>
+                  <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wide">Subtotal</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">

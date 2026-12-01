@@ -15,6 +15,7 @@ import {
   Toast,
   ErrorState,
 } from '@/components/ui';
+import { dateInputToISO, todayDateInput } from '@/lib/format';
 import type { Product } from '@/lib/types';
 
 export default function NewProductionPage() {
@@ -24,7 +25,7 @@ export default function NewProductionPage() {
 
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('');
-  const [productionDate, setProductionDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [productionDate, setProductionDate] = useState(() => todayDateInput());
   const [batchCode, setBatchCode] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
@@ -43,7 +44,7 @@ export default function NewProductionPage() {
         body: JSON.stringify({
           product_id: productId,
           quantity: Number(quantity),
-          production_date: new Date(productionDate).toISOString(),
+          production_date: dateInputToISO(productionDate),
           batch_code: batchCode,
           notes,
         }),

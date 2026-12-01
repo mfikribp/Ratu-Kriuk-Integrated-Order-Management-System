@@ -90,13 +90,13 @@ export default function ProductionPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+              <thead className="bg-off-white/70 text-gray-500 border-b border-hairline">
                 <tr>
-                  <th className="text-left px-5 py-3 font-medium">Tanggal</th>
-                  <th className="text-left px-5 py-3 font-medium">Produk</th>
-                  <th className="text-right px-5 py-3 font-medium">Jumlah</th>
-                  <th className="text-left px-5 py-3 font-medium">Kode Batch</th>
-                  <th className="text-left px-5 py-3 font-medium">Dicatat Oleh</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Tanggal</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Produk</th>
+                  <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wide">Jumlah</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Kode Batch</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Dicatat Oleh</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">

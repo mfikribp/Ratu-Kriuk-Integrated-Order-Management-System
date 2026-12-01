@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { useApi } from '@/lib/use-api';
 import apiCall from '@/lib/api';
 import { Button, Card, PageHeader, Input, Select, Spinner, ErrorState, Toast } from '@/components/ui';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, todayDateInput, dateInputToISO } from '@/lib/format';
 import type { Customer, Product } from '@/lib/types';
 
 interface LineItem {
@@ -32,7 +32,7 @@ export default function NewOrderPage() {
   const products = productsData?.data ?? [];
 
   const [customerId, setCustomerId] = useState('');
-  const [orderDate, setOrderDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [orderDate, setOrderDate] = useState(() => todayDateInput());
   const [shippingCost, setShippingCost] = useState('0');
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<LineItem[]>([]);
@@ -76,6 +76,11 @@ export default function NewOrderPage() {
       setToast({ msg: 'Tambahkan minimal satu produk.', tone: 'error' });
       return;
     }
+    const uniqueProductIds = new Set(items.map((i) => i.productId));
+    if (uniqueProductIds.size !== items.length) {
+      setToast({ msg: 'Produk yang sama tidak boleh dipilih dua kali.', tone: 'error' });
+      return;
+    }
 
     setSaving(true);
     try {
@@ -83,7 +88,7 @@ export default function NewOrderPage() {
         method: 'POST',
         body: JSON.stringify({
           customer_id: customerId,
-          order_date: new Date(orderDate).toISOString(),
+          order_date: dateInputToISO(orderDate),
           shipping_cost: Number(shippingCost) || 0,
           notes,
           items: items.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
@@ -100,7 +105,7 @@ export default function NewOrderPage() {
     }
   };
 
-  if ((!customersData && custLoading) || prodLoading) return <Spinner />;
+  if ((!customersData && custLoading) || (!productsData && prodLoading)) return <Spinner />;
 
   return (
     <>
@@ -178,11 +183,16 @@ export default function NewOrderPage() {
                           value={item.productId}
                           onChange={(e) => updateItem(index, { productId: e.target.value })}
                         >
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name} — {formatCurrency(p.unit_price)}
-                            </option>
-                          ))}
+                          {products.map((p) => {
+                            const usedElsewhere = items.some(
+                              (other, otherIdx) => otherIdx !== index && other.productId === p.id
+                            );
+                            return (
+                              <option key={p.id} value={p.id} disabled={usedElsewhere}>
+                                {p.name} — {formatCurrency(p.unit_price)}
+                              </option>
+                            );
+                          })}
                         </Select>
                       </div>
                       <div className="w-24">

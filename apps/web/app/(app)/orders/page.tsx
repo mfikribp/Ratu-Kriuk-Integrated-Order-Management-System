@@ -31,7 +31,7 @@ export default function OrdersPage() {
   const [selected, setSelected] = useState<Order | null>(null);
   const [newStatus, setNewStatus] = useState('');
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState<{ msg: string; tone: 'success' | 'error' } | null>(null);
 
   const offset = page * PAGE_SIZE;
   const endpoint = useMemo(() => {
@@ -70,12 +70,15 @@ export default function OrdersPage() {
         data: updated,
         pagination: data?.pagination ?? { total, limit: PAGE_SIZE, offset },
       });
-      setToast('Status pesanan berhasil diperbarui.');
+      setToast({ msg: 'Status pesanan berhasil diperbarui.', tone: 'success' });
       setSelected(null);
-      setTimeout(() => setToast(''), 2500);
+      setTimeout(() => setToast(null), 2500);
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Gagal memperbarui status.');
-      setTimeout(() => setToast(''), 2500);
+      setToast({
+        msg: err instanceof Error ? err.message : 'Gagal memperbarui status.',
+        tone: 'error',
+      });
+      setTimeout(() => setToast(null), 2500);
     } finally {
       setSaving(false);
     }
@@ -131,14 +134,14 @@ export default function OrdersPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-gray-400">
-                <tr className="border-b border-hairline">
-                  <th className="text-left px-6 py-3 text-[11px] font-semibold uppercase tracking-wide">No. Pesanan</th>
-                  <th className="text-left px-6 py-3 text-[11px] font-semibold uppercase tracking-wide">Tanggal</th>
-                  <th className="text-left px-6 py-3 text-[11px] font-semibold uppercase tracking-wide">Sumber</th>
-                  <th className="text-right px-6 py-3 text-[11px] font-semibold uppercase tracking-wide">Total</th>
-                  <th className="text-left px-6 py-3 text-[11px] font-semibold uppercase tracking-wide">Status</th>
-                  <th className="text-right px-6 py-3 text-[11px] font-semibold uppercase tracking-wide">Aksi</th>
+              <thead className="bg-off-white/70 text-gray-500 border-b border-hairline">
+                <tr>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">No. Pesanan</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Tanggal</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Sumber</th>
+                  <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wide">Total</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Status</th>
+                  <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wide">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -208,7 +211,7 @@ export default function OrdersPage() {
         </Select>
       </Modal>
 
-      {toast && <Toast message={toast} />}
+      {toast && <Toast message={toast.msg} tone={toast.tone} />}
     </>
   );
 }
