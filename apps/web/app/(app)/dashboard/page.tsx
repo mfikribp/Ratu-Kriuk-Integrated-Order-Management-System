@@ -87,13 +87,13 @@ function AdminDashboard() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+              <thead className="bg-off-white/70 text-gray-500 border-b border-hairline">
                 <tr>
-                  <th className="text-left px-5 py-3 font-medium">No. Pesanan</th>
-                  <th className="text-left px-5 py-3 font-medium">Tanggal</th>
-                  <th className="text-left px-5 py-3 font-medium">Sumber</th>
-                  <th className="text-right px-5 py-3 font-medium">Total</th>
-                  <th className="text-left px-5 py-3 font-medium">Status</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">No. Pesanan</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Tanggal</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Sumber</th>
+                  <th className="text-right px-5 py-3 text-xs font-semibold uppercase tracking-wide">Total</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
