@@ -38,7 +38,7 @@ export function useApi<T>(endpoint: string | null) {
       if (mounted.current && requestSequence.current === requestId) {
         const message =
           err instanceof Error ? err.message : 'Terjadi kendala saat memuat data.';
-        setState({ data: null, loading: false, error: message });
+        setState((prev) => ({ data: prev.data, loading: false, error: message }));
       }
     }
   }, [endpoint]);

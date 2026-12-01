@@ -94,7 +94,13 @@ export function clearAuthToken(): void {
 export function getStoredUser(): unknown | null {
   if (typeof window === 'undefined') return null;
   const raw = localStorage.getItem('auth_user');
-  return raw ? JSON.parse(raw) : null;
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    clearStoredUser();
+    return null;
+  }
 }
 
 export function setStoredUser(user: unknown): void {
