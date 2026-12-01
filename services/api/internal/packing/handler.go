@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ratu-kriuk/api/internal/auth"
+	"github.com/ratu-kriuk/api/internal/orders"
 )
 
 type Handler struct {
@@ -78,7 +79,11 @@ func (h *Handler) MarkPacked(c *gin.Context) {
 	userClaims, _ := c.Get("user")
 	claims := userClaims.(*auth.Claims)
 
-	if err := h.Repo.MarkPacked(context.Background(), orderID, claims.UserID, req.Note); err != nil {
+	if err := h.Repo.MarkPacked(c.Request.Context(), orderID, claims.UserID, req.Note); err != nil {
+		if errors.Is(err, orders.ErrOrderStatusConflict) {
+			c.JSON(http.StatusConflict, gin.H{"error": "Order not found or not in Diproses status"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to mark order as packed"})
 		return
 	}

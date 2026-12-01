@@ -30,7 +30,12 @@ func (r *Repository) Create(ctx context.Context, batch *ProductionBatch) error {
 	return err
 }
 
-func (r *Repository) GetAll(ctx context.Context, limit, offset int) ([]ProductionBatch, error) {
+func (r *Repository) GetAll(ctx context.Context, limit, offset int) ([]ProductionBatch, int, error) {
+	var total int
+	if err := r.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM production_batches`).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
 	query := `
 	SELECT pb.id, pb.product_id, p.name, pb.quantity, pb.quantity_unit, pb.production_date, pb.batch_code, pb.notes, pb.recorded_by, u.full_name, pb.created_at
 	FROM production_batches pb
@@ -42,20 +47,20 @@ func (r *Repository) GetAll(ctx context.Context, limit, offset int) ([]Productio
 
 	rows, err := r.DB.QueryContext(ctx, query, limit, offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 
-	var batches []ProductionBatch
+	batches := make([]ProductionBatch, 0)
 	for rows.Next() {
 		b, err := scanBatch(rows)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		batches = append(batches, *b)
 	}
 
-	return batches, nil
+	return batches, total, rows.Err()
 }
 
 func (r *Repository) GetByID(ctx context.Context, id string) (*ProductionBatch, error) {
