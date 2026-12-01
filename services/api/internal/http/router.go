@@ -46,7 +46,7 @@ func SetupRouter(db *sql.DB) *gin.Engine {
 	customerRepo := catalog.NewCustomerRepository(db)
 	catalogHandler := catalog.NewHandler(productRepo, customerRepo)
 	orderRepo := orders.NewRepository(db)
-	ordersHandler := orders.NewHandler(orderRepo, productRepo)
+	ordersHandler := orders.NewHandler(orderRepo, productRepo, customerRepo)
 	importsHandler := imports.NewHandler(
 		imports.NewRepository(db, productRepo, customerRepo),
 	)

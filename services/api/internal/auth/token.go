@@ -2,6 +2,9 @@ package auth
 
 import (
 	"crypto/rand"
+	"fmt"
+	"log"
+	"os"
 	"time"
 
 	"github.com/dgrijalva/jwt-go"
@@ -10,8 +13,15 @@ import (
 var jwtSecret []byte
 
 func init() {
+	if secret := os.Getenv("JWT_SECRET"); secret != "" {
+		jwtSecret = []byte(secret)
+		return
+	}
+	log.Println("WARNING: JWT_SECRET not set; generating ephemeral secret (tokens will expire on restart)")
 	jwtSecret = make([]byte, 32)
-	rand.Read(jwtSecret)
+	if _, err := rand.Read(jwtSecret); err != nil {
+		log.Fatalf("failed to generate JWT secret: %v", err)
+	}
 }
 
 type Token struct {
@@ -49,6 +59,9 @@ func GenerateToken(c *Claims) (*Token, error) {
 
 func ValidateToken(tokenString string) (*Claims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &CustomClaims{}, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
 		return jwtSecret, nil
 	})
 
