@@ -26,7 +26,7 @@ interface Group {
 
 export default function ProductsPage() {
   const { data, loading, error, refetch, setData } = useApi<{ data: Product[] }>(
-    '/products?limit=200'
+    '/products?limit=100'
   );
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -117,9 +117,9 @@ export default function ProductsPage() {
           />
         </Card>
       ) : (
-        <div className="columns-1 md:columns-2 gap-5 [column-fill:balance]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           {groups.map((group) => (
-            <Card key={group.category} className="p-5 mb-5 break-inside-avoid">
+            <Card key={group.category} className="p-5">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-lg font-semibold text-charcoal">{group.category}</h2>
                 <span className="text-xs text-gray-400 whitespace-nowrap">

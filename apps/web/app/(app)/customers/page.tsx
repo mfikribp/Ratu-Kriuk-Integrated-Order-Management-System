@@ -177,12 +177,12 @@ export default function CustomersPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+              <thead className="bg-off-white/70 text-gray-500 border-b border-hairline">
                 <tr>
-                  <th className="text-left px-5 py-3 font-medium">Nama</th>
-                  <th className="text-left px-5 py-3 font-medium">Jenis</th>
-                  <th className="text-left px-5 py-3 font-medium">Kontak</th>
-                  <th className="text-left px-5 py-3 font-medium">Alamat</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Nama</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Jenis</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Kontak</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wide">Alamat</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">

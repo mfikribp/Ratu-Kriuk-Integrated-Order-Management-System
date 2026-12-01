@@ -17,6 +17,7 @@ import type { ImportResponse } from '@/lib/types';
 export default function ImportsPage() {
   const [source, setSource] = useState('MARKETPLACE_X');
   const [file, setFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<ImportResponse | null>(null);
   const [customerPromptDismissed, setCustomerPromptDismissed] = useState(false);
@@ -98,15 +99,31 @@ export default function ImportsPage() {
             <option value="GENERIC">Generik</option>
           </Select>
 
-          <div
+          <button
+            type="button"
             onClick={() => inputRef.current?.click()}
-            className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-orange-400 hover:bg-orange-50/40 transition-colors"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              const dropped = e.dataTransfer.files?.[0];
+              if (dropped) setFile(dropped);
+            }}
+            className={`w-full border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+              dragging
+                ? 'border-orange-500 bg-orange-50/70'
+                : 'border-gray-300 hover:border-orange-400 hover:bg-orange-50/40'
+            }`}
           >
             <p className="text-sm text-gray-600">
               {file ? (
                 <span className="font-medium text-charcoal">{file.name}</span>
               ) : (
-                <>Klik untuk memilih file CSV</>
+                <>Klik atau seret file CSV ke sini</>
               )}
             </p>
             <p className="text-xs text-gray-400 mt-1">Format: CSV, maksimal 10 MB</p>
@@ -117,7 +134,7 @@ export default function ImportsPage() {
               className="hidden"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
-          </div>
+          </button>
 
           <Button onClick={handleUpload} loading={uploading} disabled={!file} className="w-full">
             Mulai Impor
