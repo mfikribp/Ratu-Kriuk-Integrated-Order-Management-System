@@ -28,11 +28,12 @@ type Customer struct {
 }
 
 type CreateProductRequest struct {
-	SKU         string  `json:"sku"`
-	Name        string  `json:"name" binding:"required"`
-	Category    string  `json:"category"`
-	Description string  `json:"description"`
-	UnitPrice   float64 `json:"unit_price" binding:"required,gte=0"`
+	SKU         string   `json:"sku"`
+	Name        string   `json:"name" binding:"required"`
+	Category    string   `json:"category"`
+	Description string   `json:"description"`
+	UnitPrice   *float64 `json:"unit_price" binding:"required,gte=0"`
+	IsActive    *bool    `json:"is_active"`
 }
 
 type CreateCustomerRequest struct {

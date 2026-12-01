@@ -47,26 +47,31 @@ func (r *ProductRepository) GetBySKU(sku string) (*Product, error) {
 	return scanProduct(r.DB.QueryRow(query, sku))
 }
 
-func (r *ProductRepository) GetAll(limit, offset int) ([]Product, error) {
+func (r *ProductRepository) GetAll(limit, offset int) ([]Product, int, error) {
+	var total int
+	if err := r.DB.QueryRow(`SELECT COUNT(*) FROM products WHERE is_active = true`).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
 	query := `SELECT id, sku, name, category, description, unit_price, is_active, created_at, updated_at 
 	FROM products WHERE is_active = true ORDER BY category ASC, name ASC LIMIT ? OFFSET ?`
 
 	rows, err := r.DB.Query(query, limit, offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 
-	var products []Product
+	products := make([]Product, 0)
 	for rows.Next() {
 		p, err := scanProduct(rows)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		products = append(products, *p)
 	}
 
-	return products, rows.Err()
+	return products, total, rows.Err()
 }
 
 func (r *ProductRepository) Update(p *Product) error {

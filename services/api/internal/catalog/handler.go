@@ -1,7 +1,9 @@
 package catalog
 
 import (
+	"database/sql"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -34,7 +36,7 @@ func (h *Handler) CreateProduct(c *gin.Context) {
 		Name:        req.Name,
 		Category:    req.Category,
 		Description: req.Description,
-		UnitPrice:   req.UnitPrice,
+		UnitPrice:   *req.UnitPrice,
 		IsActive:    true,
 	}
 
@@ -47,16 +49,22 @@ func (h *Handler) CreateProduct(c *gin.Context) {
 }
 
 func (h *Handler) GetProducts(c *gin.Context) {
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
-	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	limit, offset, err := parsePagination(c)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 
-	products, err := h.ProductRepo.GetAll(limit, offset)
+	products, total, err := h.ProductRepo.GetAll(limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch products"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"data": products})
+	c.JSON(http.StatusOK, gin.H{
+		"data":       products,
+		"pagination": gin.H{"total": total, "limit": limit, "offset": offset},
+	})
 }
 
 func (h *Handler) GetProduct(c *gin.Context) {
@@ -78,17 +86,36 @@ func (h *Handler) UpdateProduct(c *gin.Context) {
 		return
 	}
 
+	existing, err := h.ProductRepo.GetByID(id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Product not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch product"})
+		return
+	}
+
+	isActive := existing.IsActive
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+
 	product := &Product{
 		ID:          id,
 		SKU:         req.SKU,
 		Name:        req.Name,
 		Category:    req.Category,
 		Description: req.Description,
-		UnitPrice:   req.UnitPrice,
-		IsActive:    true,
+		UnitPrice:   *req.UnitPrice,
+		IsActive:    isActive,
 	}
 
 	if err := h.ProductRepo.Update(product); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Product not found"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update product"})
 		return
 	}
@@ -265,6 +292,10 @@ func (h *Handler) UpdateCustomer(c *gin.Context) {
 	}
 
 	if err := h.CustomerRepo.Update(customer); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Customer not found"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update customer"})
 		return
 	}
