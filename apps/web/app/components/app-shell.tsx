@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { BrandMark } from '@/components/ui';
 
 const roleLabel: Record<string, string> = {
   ADMIN: 'Admin / Owner',
@@ -106,12 +107,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-off-white flex">
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-hairline flex flex-col transform transition-transform lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-hairline flex flex-col transform transition-transform lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="px-5 pt-6 pb-2">
-          <p className="text-xl font-bold text-orange-600">Ratu Kriuk</p>
+        <div className="px-5 pt-6 pb-3">
+          <Link href="/dashboard" className="inline-flex">
+            <BrandMark size="sm" />
+          </Link>
           <p className="text-[11px] font-semibold tracking-[0.14em] text-gray-400 mt-5">
             KELOLA TOKO
           </p>
@@ -139,17 +142,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="px-5 py-4 border-t border-hairline">
-          <p className="text-sm font-semibold text-charcoal truncate">
-            {user?.full_name || user?.username}
-          </p>
-          <p className="text-xs text-gray-400">
-            {roleLabel[user?.role || ''] || 'Ruang kerja'}
-          </p>
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-700 font-semibold text-xs border border-orange-200">
+              {(user?.full_name || user?.username || 'RK').slice(0, 2).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-charcoal truncate">
+                {user?.full_name || user?.username}
+              </p>
+              <p className="text-xs text-gray-400 truncate">
+                {roleLabel[user?.role || ''] || 'Ruang kerja'}
+              </p>
+            </div>
+          </div>
           <button
             onClick={handleLogout}
-            className="mt-3 text-sm font-medium text-orange-600 hover:text-orange-700"
+            className="mt-3 text-xs font-semibold text-orange-600 hover:text-orange-700"
           >
-            Keluar
+            Keluar dari akun
           </button>
         </div>
       </aside>
@@ -159,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 bg-white border-b border-hairline px-4 lg:px-8 h-14 flex items-center justify-between">
+        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-hairline px-4 lg:px-8 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setOpen(true)}

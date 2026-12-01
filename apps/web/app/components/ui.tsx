@@ -1,15 +1,38 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+
+export function BrandMark({
+  size = 'md',
+  dark = false,
+}: {
+  size?: 'sm' | 'md';
+  dark?: boolean;
+}) {
+  const boxSize = size === 'sm' ? 'h-8 w-8 text-xs rounded-lg' : 'h-10 w-10 text-base rounded-xl';
+  const textColor = dark ? 'text-white' : 'text-charcoal';
+  return (
+    <span className="inline-flex items-center gap-2.5">
+      <span
+        className={`flex items-center justify-center bg-orange-600 text-white font-bold shadow-sm shrink-0 ${boxSize}`}
+      >
+        RK
+      </span>
+      <span className={`font-bold tracking-tight ${size === 'sm' ? 'text-lg' : 'text-xl'} ${textColor}`}>
+        Ratu Kriuk
+      </span>
+    </span>
+  );
+}
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 
 const buttonStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-orange-600 text-white hover:bg-orange-700',
-  secondary: 'bg-charcoal text-white hover:bg-black',
+  primary: 'bg-orange-600 text-white hover:bg-orange-700 shadow-sm',
+  secondary: 'bg-charcoal text-white hover:bg-black shadow-sm',
   outline: 'border border-gray-300 text-charcoal bg-white hover:bg-gray-50',
   ghost: 'text-charcoal hover:bg-gray-100',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
+  danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
 };
 
 export function Button({
@@ -24,7 +47,7 @@ export function Button({
 }) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${buttonStyles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${buttonStyles[variant]} ${className}`}
       disabled={loading || props.disabled}
       {...props}
     >
@@ -190,8 +213,11 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
-      <div className="h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center mb-3 text-gray-400 text-xl">
-        ∅
+      <div className="h-12 w-12 rounded-full bg-off-white border border-hairline flex items-center justify-center mb-3 text-gray-400">
+        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <path d="M4 7h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z" />
+          <path d="M4 12h4l2 2h4l2-2h4" />
+        </svg>
       </div>
       <p className="font-medium text-charcoal">{title}</p>
       {description && <p className="text-sm text-gray-500 mt-1 max-w-sm">{description}</p>}
@@ -233,7 +259,7 @@ export function Input({
     <label className="block">
       {label && <span className="block text-sm font-medium text-gray-700 mb-1">{label}</span>}
       <input
-        className={`w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 ${
+        className={`w-full px-3.5 py-2.5 bg-white border rounded-lg text-sm text-charcoal placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-600 transition-colors ${
           error ? 'border-red-400' : 'border-gray-300'
         } ${className}`}
         {...props}
@@ -257,7 +283,7 @@ export function Select({
     <label className="block">
       {label && <span className="block text-sm font-medium text-gray-700 mb-1">{label}</span>}
       <select
-        className={`w-full px-3 py-2 border rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 ${
+        className={`w-full px-3.5 py-2.5 border rounded-lg text-sm bg-white text-charcoal focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-600 transition-colors ${
           error ? 'border-red-400' : 'border-gray-300'
         } ${className}`}
         {...props}
@@ -282,19 +308,38 @@ export function Modal({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-lg shadow-xl w-full max-w-lg">
-        <div className="flex items-center justify-between px-5 py-4 border-b">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl border border-hairline shadow-xl w-full max-w-lg">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-hairline">
           <h2 className="text-lg font-semibold text-charcoal">{title}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-700 text-xl leading-none">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="text-gray-400 hover:text-gray-700 text-xl leading-none p-1 rounded-md hover:bg-gray-100"
+          >
             ×
           </button>
         </div>
         <div className="px-5 py-4">{children}</div>
-        {footer && <div className="px-5 py-3 border-t flex justify-end gap-2">{footer}</div>}
+        {footer && <div className="px-5 py-3 border-t border-hairline flex justify-end gap-2">{footer}</div>}
       </div>
     </div>
   );
@@ -324,7 +369,7 @@ export function StatCard({
   return (
     <Card className="p-5">
       <p className="text-sm text-gray-500">{label}</p>
-      <p className="text-2xl font-bold text-charcoal mt-1">{value}</p>
+      <p className="text-2xl font-bold text-charcoal mt-1 tabular-nums tracking-tight">{value}</p>
       {hint && <p className="text-xs text-gray-400 mt-1">{hint}</p>}
     </Card>
   );
