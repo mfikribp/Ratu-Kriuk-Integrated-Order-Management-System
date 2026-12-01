@@ -3,11 +3,14 @@ package orders
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
 )
+
+var ErrOrderStatusConflict = errors.New("order status mismatch or order not found")
 
 type Repository struct {
 	DB *sql.DB
@@ -117,7 +120,7 @@ func (r *Repository) UpdateStatus(ctx context.Context, id, oldStatus, newStatus,
 		return err
 	}
 	if rows == 0 {
-		return fmt.Errorf("order status mismatch or order not found")
+		return ErrOrderStatusConflict
 	}
 
 	historyQuery := `INSERT INTO order_status_history (id, order_id, old_status, new_status, changed_by, note, created_at)

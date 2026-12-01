@@ -2,6 +2,8 @@ package orders
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -12,14 +14,16 @@ import (
 )
 
 type Handler struct {
-	Repo        *Repository
-	ProductRepo *catalog.ProductRepository
+	Repo         *Repository
+	ProductRepo  *catalog.ProductRepository
+	CustomerRepo *catalog.CustomerRepository
 }
 
-func NewHandler(repo *Repository, productRepo *catalog.ProductRepository) *Handler {
+func NewHandler(repo *Repository, productRepo *catalog.ProductRepository, customerRepo *catalog.CustomerRepository) *Handler {
 	return &Handler{
-		Repo:        repo,
-		ProductRepo: productRepo,
+		Repo:         repo,
+		ProductRepo:  productRepo,
+		CustomerRepo: customerRepo,
 	}
 }
 
@@ -33,13 +37,42 @@ func (h *Handler) CreateOrder(c *gin.Context) {
 	userClaims, _ := c.Get("user")
 	claims := userClaims.(*auth.Claims)
 
+	customer, err := h.CustomerRepo.GetByID(req.CustomerID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": fmt.Sprintf("Customer %s not found", req.CustomerID)})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to verify customer"})
+		return
+	}
+	if !customer.IsActive {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Customer is inactive"})
+		return
+	}
+
 	var productTotal float64
 	var orderItems []OrderItem
+	seenProducts := make(map[string]bool, len(req.Items))
 
 	for _, itemReq := range req.Items {
+		if seenProducts[itemReq.ProductID] {
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Duplicate product %s in order items", itemReq.ProductID)})
+			return
+		}
+		seenProducts[itemReq.ProductID] = true
+
 		product, err := h.ProductRepo.GetByID(itemReq.ProductID)
 		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": fmt.Sprintf("Product %s not found", itemReq.ProductID)})
+			if errors.Is(err, sql.ErrNoRows) {
+				c.JSON(http.StatusNotFound, gin.H{"error": fmt.Sprintf("Product %s not found", itemReq.ProductID)})
+				return
+			}
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to verify product"})
+			return
+		}
+		if !product.IsActive {
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Product %s is inactive", product.Name)})
 			return
 		}
 
@@ -134,14 +167,34 @@ func (h *Handler) UpdateStatus(c *gin.Context) {
 	userClaims, _ := c.Get("user")
 	claims := userClaims.(*auth.Claims)
 
-	order, _, err := h.Repo.GetByID(context.Background(), id)
+	order, _, err := h.Repo.GetByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch order"})
 		return
 	}
 
-	// Simple state validation logic can be added here
-	if err := h.Repo.UpdateStatus(context.Background(), id, order.Status, req.NewStatus, claims.UserID, req.Note); err != nil {
+	if !IsValidStatus(req.NewStatus) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Invalid status: %s", req.NewStatus)})
+		return
+	}
+	if order.Status == req.NewStatus {
+		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Order is already in %s status", order.Status)})
+		return
+	}
+	if !CanTransition(order.Status, req.NewStatus) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Cannot transition order from %s to %s", order.Status, req.NewStatus)})
+		return
+	}
+
+	if err := h.Repo.UpdateStatus(c.Request.Context(), id, order.Status, req.NewStatus, claims.UserID, req.Note); err != nil {
+		if errors.Is(err, ErrOrderStatusConflict) {
+			c.JSON(http.StatusConflict, gin.H{"error": "Order status changed concurrently, please retry"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update status: " + err.Error()})
 		return
 	}

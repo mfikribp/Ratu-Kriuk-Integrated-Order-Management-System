@@ -42,7 +42,7 @@ type OrderStatusHistory struct {
 type CreateOrderRequest struct {
 	CustomerID   string                   `json:"customer_id" binding:"required"`
 	OrderDate    time.Time                `json:"order_date" binding:"required"`
-	ShippingCost float64                  `json:"shipping_cost" binding:"required,gte=0"`
+	ShippingCost float64                  `json:"shipping_cost" binding:"gte=0"`
 	Items        []CreateOrderItemRequest `json:"items" binding:"required,min=1"`
 	Notes        string                   `json:"notes"`
 }
@@ -55,4 +55,36 @@ type CreateOrderItemRequest struct {
 type UpdateOrderStatusRequest struct {
 	NewStatus string `json:"new_status" binding:"required"`
 	Note      string `json:"note"`
+}
+
+var allowedTransitions = map[string]map[string]bool{
+	"Diproses": {
+		"Dikemas":    true,
+		"Dibatalkan": true,
+	},
+	"Dikemas": {
+		"Dikirim":    true,
+		"Dibatalkan": true,
+	},
+	"Dikirim": {
+		"Selesai":    true,
+		"Dibatalkan": true,
+	},
+	"Selesai":    {},
+	"Dibatalkan": {},
+}
+
+// IsValidStatus reports whether status is a recognized order status.
+func IsValidStatus(status string) bool {
+	_, ok := allowedTransitions[status]
+	return ok
+}
+
+// CanTransition reports whether an order can move from currentStatus to nextStatus.
+func CanTransition(currentStatus, nextStatus string) bool {
+	nextMap, ok := allowedTransitions[currentStatus]
+	if !ok {
+		return false
+	}
+	return nextMap[nextStatus]
 }
