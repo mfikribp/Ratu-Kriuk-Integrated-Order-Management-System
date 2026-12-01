@@ -43,6 +43,7 @@ type ImportRowData struct {
 	UnitPrice       float64
 	ShippingCost    float64
 	OrderDate       time.Time
+	ParseError      string
 }
 
 type ImportResponse struct {

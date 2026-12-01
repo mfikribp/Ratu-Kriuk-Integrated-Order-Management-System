@@ -2,6 +2,8 @@ package imports
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -86,9 +88,11 @@ func (h *Handler) Upload(c *gin.Context) {
 	failedCount := 0
 	duplicateCount := 0
 	newCustomerCount := 0
+	createdOrdersInJob := make(map[string]string)
 
 	for idx, rowData := range rows {
-		result, err := h.Repo.ProcessImportRow(context.Background(), job.ID, claims.UserID, idx+2, rowData)
+		existingJobOrderID := createdOrdersInJob[rowData.OrderNumber]
+		result, err := h.Repo.ProcessImportRow(c.Request.Context(), job.ID, source, claims.UserID, idx+2, rowData, existingJobOrderID)
 		if err != nil {
 			if result == nil {
 				result = &ImportRowResult{
@@ -99,6 +103,9 @@ func (h *Handler) Upload(c *gin.Context) {
 			}
 			result.Result = "FAILED"
 			result.Message = "Processing error: " + err.Error()
+		}
+		if result.Result == "SUCCESS" && result.OrderID != "" && rowData.OrderNumber != "" {
+			createdOrdersInJob[rowData.OrderNumber] = result.OrderID
 		}
 		if result.CreatedCustomer {
 			newCustomerCount++
@@ -148,18 +155,49 @@ func (h *Handler) ArchiveImportedCustomers(c *gin.Context) {
 
 func (h *Handler) GetJobStatus(c *gin.Context) {
 	jobID := c.Param("id")
+	job, err := h.Repo.GetJobByID(c.Request.Context(), jobID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Import job not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch import job"})
+		return
+	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"message": "Get job status for " + jobID,
-	})
+	c.JSON(http.StatusOK, gin.H{"data": job})
 }
 
 func (h *Handler) GetJobResults(c *gin.Context) {
 	jobID := c.Param("id")
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
-	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	limit, err := strconv.Atoi(c.DefaultQuery("limit", "50"))
+	if err != nil || limit < 1 || limit > 100 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "limit must be between 1 and 100"})
+		return
+	}
+	offset, err := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	if err != nil || offset < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "offset must be zero or greater"})
+		return
+	}
+
+	if _, err := h.Repo.GetJobByID(c.Request.Context(), jobID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Import job not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch import job"})
+		return
+	}
+
+	rows, total, err := h.Repo.GetJobResults(c.Request.Context(), jobID, limit, offset)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch import job rows"})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": fmt.Sprintf("Get results for job %s (limit: %d, offset: %d)", jobID, limit, offset),
+		"data":       rows,
+		"pagination": gin.H{"total": total, "limit": limit, "offset": offset},
 	})
 }
