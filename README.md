@@ -115,10 +115,10 @@ ratu-kriuk/
 - Frontend scaffold: ✅
 - Database migrations: ✅
 
-**WS-04 (Development)**: 🚧 In Progress
-- API endpoints: 🚧
-- Frontend pages: 🚧
-- Testing: ⏳
+**WS-04 (Development)**: ✅
+- API endpoints: ✅
+- Frontend pages: ✅
+- Testing: ✅
 
 ## License
 
